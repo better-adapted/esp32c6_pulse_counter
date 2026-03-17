@@ -1,5 +1,5 @@
 # Set usual component variables
-set(app_sources "lp_core_gpio_example_main.c")
+set(app_sources "main.c")
 
 idf_component_register(SRCS ${app_sources}
                        REQUIRES ulp
@@ -14,7 +14,7 @@ set(ulp_app_name ulp_${COMPONENT_NAME})
 # 2. Specify all C and Assembly source files.
 #    Files should be placed into a separate directory (in this case, ulp/),
 #    which should not be added to COMPONENT_SRCS.
-set(ulp_sources "ulp/main.c")
+set(ulp_sources "ulp/lp_main.c")
 
 #
 # 3. List all the component source files which include automatically

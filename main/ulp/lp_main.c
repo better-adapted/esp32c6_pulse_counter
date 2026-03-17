@@ -8,6 +8,10 @@
 #include "ulp_lp_core.h"
 #include "ulp_lp_core_utils.h"
 #include "ulp_lp_core_gpio.h"
+#include "ulp_lp_core_interrupts.h"
+#include "ulp_lp_core_print.h"
+#include "ulp_lp_core_uart.h"
+#include "riscv/csr.h"
 
 #define DEBOUNCE_SAMPLES 50
 
@@ -30,8 +34,30 @@ bool gpio_level_right_previous = false;
 uint32_t pulse_counter_right=0;
 #endif
 
+static uint32_t loops=0;
+static uint32_t cycles=0;
+
 int main (void)
 {
+	if(loops==0)
+	{
+		lp_core_printf("LP,core init\r\n");
+		lp_core_uart_tx_flush(0);
+	}
+	else
+	{
+		if((loops%500)==0)
+		{
+			lp_core_printf("LP,loops:%d\r\n",loops);
+			lp_core_uart_tx_flush(0);
+		}
+	}
+	
+	loops++;
+
+
+	cycles = RV_READ_CSR(mcycle);
+	
 #ifdef WAKEUP_PIN_LEFT
     gpio_level_left = (bool)ulp_lp_core_gpio_get_level(WAKEUP_PIN_LEFT);
         
@@ -77,6 +103,8 @@ int main (void)
 				
 				if((pulse_counter_right%10)==0)
 				{
+					lp_core_printf("LP,pulse_counter_right:%d,loops:%d,CVS:%d\r\n", pulse_counter_right,loops,cycles);
+					lp_core_uart_tx_flush(0);
 					ulp_lp_core_wakeup_main_processor();			
 				}
 			}
@@ -85,9 +113,6 @@ int main (void)
 	    {
 			debounce_count_right++;
 		}        
-    }
-	else
-	{
     }
 
     /* Wakes up the main CPU if pin changed its state */

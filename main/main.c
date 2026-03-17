@@ -16,15 +16,24 @@
 #include "esp_sleep.h"
 #include "driver/gpio.h"
 #include "driver/rtc_io.h"
+#include "hal/rtc_io_types.h"
 #include "ulp_lp_core.h"
 #include "ulp_main.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "ulp_lp_core.h"
+#include "ulp_main.h"
+#include "lp_core_uart.h"
+
+
 extern const uint8_t ulp_main_bin_start[] asm("_binary_ulp_main_bin_start");
 extern const uint8_t ulp_main_bin_end[]   asm("_binary_ulp_main_bin_end");
 
 static void init_ulp_program(void);
+
+
+#define GPIO_LP_TX			5
 
 #define WAKEUP_PIN_RIGHT	3
 //#define WAKEUP_PIN_LEFT		2
@@ -51,6 +60,12 @@ void app_main(void)
     rtc_gpio_pulldown_dis(WAKEUP_PIN_RIGHT);
     rtc_gpio_pullup_dis(WAKEUP_PIN_RIGHT);
 
+#ifdef  GPIO_LP_TX
+    rtc_gpio_init(GPIO_LP_TX);
+    rtc_gpio_set_direction(GPIO_LP_TX, RTC_GPIO_MODE_OUTPUT_ONLY);
+    rtc_gpio_set_level(GPIO_LP_TX,1);
+#endif    
+
     esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
     /* not a wakeup from ULP, load the firmware */
     if (cause != ESP_SLEEP_WAKEUP_ULP) {
@@ -61,7 +76,7 @@ void app_main(void)
     /* ULP read and detected a change in GPIO_0, prints */
     if (cause == ESP_SLEEP_WAKEUP_ULP) {
         printf("ULP woke up the main CPU! \n");
-        printf("ULP io is: %ld\r\n",ulp_gpio_level_right);
+        printf("ULP io is: %d\r\n",(int)ulp_gpio_level_right);
     }
 
     /* Go back to sleep, only the ULP will run */
@@ -76,6 +91,9 @@ void app_main(void)
 
 static void init_ulp_program(void)
 {
+    lp_core_uart_cfg_t uart_cfg = LP_CORE_UART_DEFAULT_CONFIG();
+    ESP_ERROR_CHECK(lp_core_uart_init(&uart_cfg));
+    	
     esp_err_t err = ulp_lp_core_load_binary(ulp_main_bin_start, (ulp_main_bin_end - ulp_main_bin_start));
     ESP_ERROR_CHECK(err);
 
