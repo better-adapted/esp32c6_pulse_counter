@@ -1,0 +1,98 @@
+/*
+ * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Unlicense OR CC0-1.0
+ */
+#include <stdint.h>
+#include <stdbool.h>
+#include "ulp_lp_core.h"
+#include "ulp_lp_core_utils.h"
+#include "ulp_lp_core_gpio.h"
+
+#define DEBOUNCE_SAMPLES 50
+
+#define WAKEUP_PIN_RIGHT	LP_IO_NUM_3
+//#define WAKEUP_PIN_LEFT		LP_IO_NUM_2
+
+/* this variable will be exported as a public symbol, visible from main CPU: */
+
+#ifdef WAKEUP_PIN_LEFT
+static int debounce_count_left;
+bool gpio_level_left = false;
+bool gpio_level_left_previous = false;
+uint32_t pulse_counter_left=0;
+#endif
+
+#ifdef WAKEUP_PIN_RIGHT
+static int debounce_count_right;
+bool gpio_level_right = false;
+bool gpio_level_right_previous = false;
+uint32_t pulse_counter_right=0;
+#endif
+
+int main (void)
+{
+#ifdef WAKEUP_PIN_LEFT
+    gpio_level_left = (bool)ulp_lp_core_gpio_get_level(WAKEUP_PIN_LEFT);
+        
+    /* Debounce the input, only trigger a wakeup if the changed value is stable for DEBOUNCE_SAMPLES samples */
+    if (gpio_level_left != gpio_level_left_previous)
+    {
+        debounce_count_left++;
+    } else {
+        debounce_count_left = 0;
+    }
+    
+    if(debounce_count_left >= DEBOUNCE_SAMPLES)
+    {
+		if(gpio_level_left_previous != gpio_level_left)
+		{
+			gpio_level_left_previous = gpio_level_left;
+			
+	        if(gpio_level_left==0)
+	        {
+				pulse_counter_left++;
+				
+				if((pulse_counter_left%10)==0)
+				{
+			        ulp_lp_core_wakeup_main_processor();
+				}
+			}
+		}        
+    }
+#endif
+
+#ifdef WAKEUP_PIN_RIGHT
+    gpio_level_right = (bool)ulp_lp_core_gpio_get_level(WAKEUP_PIN_RIGHT);
+
+    if (gpio_level_right_previous != gpio_level_right)
+    {        
+	    if(debounce_count_right >= DEBOUNCE_SAMPLES)
+	    {
+			gpio_level_right_previous = gpio_level_right;
+			
+	        if(gpio_level_right==0)
+	        {
+				pulse_counter_right++;
+				
+				if((pulse_counter_right%10)==0)
+				{
+					ulp_lp_core_wakeup_main_processor();			
+				}
+			}
+	    }
+	    else
+	    {
+			debounce_count_right++;
+		}        
+    }
+	else
+	{
+    }
+
+    /* Wakes up the main CPU if pin changed its state */
+#endif
+
+    /* ulp_lp_core_halt() is called automatically when main exits */
+    return 0;
+}
