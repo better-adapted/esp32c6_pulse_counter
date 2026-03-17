@@ -3,6 +3,8 @@
  *
  * SPDX-License-Identifier: Unlicense OR CC0-1.0
  */
+#include "..\app_common.h"
+ 
 #include <stdint.h>
 #include <stdbool.h>
 #include "ulp_lp_core.h"
@@ -13,10 +15,6 @@
 #include "ulp_lp_core_uart.h"
 #include "riscv/csr.h"
 
-#define DEBOUNCE_SAMPLES 50
-
-#define WAKEUP_PIN_RIGHT	LP_IO_NUM_3
-//#define WAKEUP_PIN_LEFT		LP_IO_NUM_2
 
 /* this variable will be exported as a public symbol, visible from main CPU: */
 
@@ -37,26 +35,29 @@ uint32_t pulse_counter_right=0;
 static uint32_t loops=0;
 static uint32_t cycles=0;
 
+
 int main (void)
 {
+	cycles = RV_READ_CSR(mcycle);	
 	if(loops==0)
 	{
+#ifdef APP_LP_UART_SUPPORT
 		lp_core_printf("LP,core init\r\n");
 		lp_core_uart_tx_flush(0);
+#endif		
 	}
 	else
 	{
 		if((loops%500)==0)
 		{
+#ifdef APP_LP_UART_SUPPORT
 			lp_core_printf("LP,loops:%d\r\n",loops);
 			lp_core_uart_tx_flush(0);
+#endif			
 		}
 	}
 	
 	loops++;
-
-
-	cycles = RV_READ_CSR(mcycle);
 	
 #ifdef WAKEUP_PIN_LEFT
     gpio_level_left = (bool)ulp_lp_core_gpio_get_level(WAKEUP_PIN_LEFT);
@@ -103,9 +104,11 @@ int main (void)
 				
 				if((pulse_counter_right%10)==0)
 				{
+#ifdef APP_LP_UART_SUPPORT					
 					lp_core_printf("LP,pulse_counter_right:%d,loops:%d,CVS:%d\r\n", pulse_counter_right,loops,cycles);
 					lp_core_uart_tx_flush(0);
-					ulp_lp_core_wakeup_main_processor();			
+#endif					
+					ulp_lp_core_wakeup_main_processor();								
 				}
 			}
 	    }

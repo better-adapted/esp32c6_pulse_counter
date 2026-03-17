@@ -12,6 +12,8 @@
    CONDITIONS OF ANY KIND, either express or implied.
 */
 
+#include "app_common.h"
+
 #include <stdio.h>
 #include "esp_sleep.h"
 #include "driver/gpio.h"
@@ -32,12 +34,6 @@ extern const uint8_t ulp_main_bin_end[]   asm("_binary_ulp_main_bin_end");
 
 static void init_ulp_program(void);
 
-
-#define GPIO_LP_TX			5
-
-#define WAKEUP_PIN_RIGHT	3
-//#define WAKEUP_PIN_LEFT		2
-
 void app_main(void)
 {
     /* If user is using USB-serial-jtag then idf monitor needs some time to
@@ -48,17 +44,17 @@ void app_main(void)
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     /* Initialize selected GPIO as RTC IO, enable input, disable pullup and pulldown */
-#ifdef WAKEUP_PIN_LEFT    
-    rtc_gpio_init(WAKEUP_PIN_LEFT);
-    rtc_gpio_set_direction(WAKEUP_PIN_LEFT, RTC_GPIO_MODE_INPUT_ONLY);
-    rtc_gpio_pulldown_dis(WAKEUP_PIN_LEFT);
-    rtc_gpio_pullup_dis(WAKEUP_PIN_LEFT);
+#ifdef GPIO_LEFT_BTN    
+    rtc_gpio_init(GPIO_LEFT_BTN);
+    rtc_gpio_set_direction(GPIO_LEFT_BTN, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pulldown_dis(GPIO_LEFT_BTN);
+    rtc_gpio_pullup_dis(GPIO_LEFT_BTN);
 #endif    
 
-    rtc_gpio_init(WAKEUP_PIN_RIGHT);
-    rtc_gpio_set_direction(WAKEUP_PIN_RIGHT, RTC_GPIO_MODE_INPUT_ONLY);
-    rtc_gpio_pulldown_dis(WAKEUP_PIN_RIGHT);
-    rtc_gpio_pullup_dis(WAKEUP_PIN_RIGHT);
+    rtc_gpio_init(GPIO_RIGHT_BTN);
+    rtc_gpio_set_direction(GPIO_RIGHT_BTN, RTC_GPIO_MODE_INPUT_ONLY);
+    rtc_gpio_pulldown_dis(GPIO_RIGHT_BTN);
+    rtc_gpio_pullup_dis(GPIO_RIGHT_BTN);
 
 #ifdef  GPIO_LP_TX
     rtc_gpio_init(GPIO_LP_TX);
@@ -76,7 +72,6 @@ void app_main(void)
     /* ULP read and detected a change in GPIO_0, prints */
     if (cause == ESP_SLEEP_WAKEUP_ULP) {
         printf("ULP woke up the main CPU! \n");
-        printf("ULP io is: %d\r\n",(int)ulp_gpio_level_right);
     }
 
     /* Go back to sleep, only the ULP will run */
