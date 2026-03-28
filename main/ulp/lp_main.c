@@ -53,6 +53,18 @@ int main (void)
 #ifdef APP_LP_UART_SUPPORT
 			lp_core_printf("LP,loops:%d\r\n",loops);
 			lp_core_uart_tx_flush(0);
+			
+			static int wakeup_counter;
+			
+			if(wakeup_counter<10)
+			{
+				wakeup_counter++;
+			}			
+			else
+			{
+				wakeup_counter=0;
+				ulp_lp_core_wakeup_main_processor();
+			}
 #endif			
 		}
 	}
